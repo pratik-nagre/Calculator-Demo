@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Sci-Calc</title>
+    <style>
+        :root {
+            --bg: #191925;
+            --calc-body: #232330;
+            --btn-bg: #2d2d3d;
+            --btn-shadow: #1a1a25;
+            --text-color: #fff;
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff0055;
+            --neon-green: #00ff88;
+            --neon-yellow: #ffcc00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Consolas', monospace; }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg);
+            /* Grid background pattern */
+            background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .calculator {
+            background: var(--calc-body);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 
+                20px 20px 50px rgba(0,0,0,0.5), 
+                -5px -5px 15px rgba(255,255,255,0.05),
+                inset 0 0 0 2px rgba(255,255,255,0.05);
+            width: 380px;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+        }
+
+        .display-container {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        #display {
+            width: 100%;
+            height: 80px;
+            background: #000;
+            border: 2px solid #333;
+            border-radius: 15px;
+            color: var(--neon-blue);
+            text-align: right;
+            padding: 20px;
+            font-size: 2rem;
+            box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.1);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        button {
+            height: 60px;
+            font-size: 1.1rem;
+            border: none;
+            outline: none;
+            border-radius: 12px;
+            cursor: pointer;
+            background: var(--btn-bg);
+            color: var(--text-color);
+            font-weight: bold;
+            position: relative;
+            
+            /* 3D Effect */
+            box-shadow: 
+                0 6px 0 var(--btn-shadow),
+                0 6px 10px rgba(0,0,0,0.3);
+            transition: all 0.1s ease;
+        }
+
+        button:active {
+            transform: translateY(6px);
+            box-shadow: 
+                0 0 0 var(--btn-shadow),
+                inset 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        /* Scientific Keys */
+        .sci { color: var(--neon-yellow); font-size: 1rem; }
+        
+        /* Operators */
+        .op { color: var(--neon-pink); font-size: 1.3rem; }
+
+        /* Numbers */
+        .num { color: white; font-size: 1.2rem; }
+
+        /* Action Keys */
+        .clear { background: #442222; color: #ff5555; box-shadow: 0 6px 0 #2a1111; }
+        .equals { 
+            grid-column: span 2; 
+            background: var(--neon-blue); 
+            color: #000; 
+            box-shadow: 0 6px 0 #008c94, 0 0 20px rgba(0, 243, 255, 0.4);
+        }
+        .equals:active { box-shadow: 0 0 0 #008c94; }
+
+        .del { background: #443322; color: #ffaa55; box-shadow: 0 6px 0 #2a1e11; }
+
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <div class="display-container">
+            <div id="display">0</div>
+        </div>
+        
+        <div class="buttons">
+            <button class="sci" onclick="insert('Math.sin(')">sin</button>
+            <button class="sci" onclick="insert('Math.cos(')">cos</button>
+            <button class="sci" onclick="insert('Math.tan(')">tan</button>
+            <button class="sci" onclick="insert('Math.PI')">π</button>
+
+            <button class="sci" onclick="insert('Math.log10(')">log</button>
+            <button class="sci" onclick="insert('Math.sqrt(')">√</button>
+            <button class="sci" onclick="insert('**')">^</button>
+            <button class="sci" onclick="insert('(')">(</button>
+
+            <button class="sci" onclick="insert(')')">)</button>
+            <button class="clear" onclick="clean()">AC</button>
+            <button class="del" onclick="back()">⌫</button>
+            <button class="op" onclick="insert('/')">÷</button>
+
+            <button class="num" onclick="insert('7')">7</button>
+            <button class="num" onclick="insert('8')">8</button>
+            <button class="num" onclick="insert('9')">9</button>
+            <button class="op" onclick="insert('*')">×</button>
+
+            <button class="num" onclick="insert('4')">4</button>
+            <button class="num" onclick="insert('5')">5</button>
+            <button class="num" onclick="insert('6')">6</button>
+            <button class="op" onclick="insert('-')">−</button>
+
+            <button class="num" onclick="insert('1')">1</button>
+            <button class="num" onclick="insert('2')">2</button>
+            <button class="num" onclick="insert('3')">3</button>
+            <button class="op" onclick="insert('+')">+</button>
+
+            <button class="num" onclick="insert('0')">0</button>
+            <button class="num" onclick="insert('.')">.</button>
+            <button class="equals" onclick="equal()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const display = document.getElementById('display');
+        let currentInput = "0";
+
+        function updateScreen() {
+            // Clean up the display for the user (hide 'Math.')
+            let readable = currentInput
+                .replace(/Math.sin/g, "sin")
+                .replace(/Math.cos/g, "cos")
+                .replace(/Math.tan/g, "tan")
+                .replace(/Math.sqrt/g, "√")
+                .replace(/Math.log10/g, "log")
+                .replace(/Math.PI/g, "π")
+                .replace(/\*\*/g, "^")
+                .replace(/\*/g, "×")
+                .replace(/\//g, "÷");
+            
+            display.innerText = readable;
+        }
+
+        function insert(val) {
+            if (currentInput === "0") {
+                currentInput = val;
+            } else {
+                currentInput += val;
+            }
+            updateScreen();
+        }
+
+        function clean() {
+            currentInput = "0";
+            updateScreen();
+        }
+
+        function back() {
+            if (currentInput.length > 1) {
+                // Handle deleting complex keywords like "Math.sin("
+                if (currentInput.endsWith("Math.sin(") || 
+                    currentInput.endsWith("Math.cos(") || 
+                    currentInput.endsWith("Math.tan(")) {
+                    currentInput = currentInput.slice(0, -9);
+                } else {
+                    currentInput = currentInput.slice(0, -1);
+                }
+            } else {
+                currentInput = "0";
+            }
+            updateScreen();
+        }
+
+        function equal() {
+            try {
+                // Eval is safe here because this is a client-side calculator demo
+                let result = eval(currentInput);
+                
+                // Format decimal places if result is a long float
+                if (!Number.isInteger(result)) {
+                    result = result.toFixed(4);
+                }
+                
+                currentInput = result.toString();
+                updateScreen();
+            } catch (err) {
+                currentInput = "Error";
+                updateScreen();
+                setTimeout(() => {
+                    currentInput = "0";
+                    updateScreen();
+                }, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
